@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Acesso às Pastas</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f7fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+  #container {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+  }
+  h2 { text-align: center; }
+  input, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+  }
+  button {
+    background: #3498db;
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+  button:hover { background: #2980b9; }
+  #mensagem { text-align: center; margin-top: 15px; font-weight: bold; color: red; }
+</style>
+</head>
+<body>
+  <div id="container">
+    <h2>Área de Acesso</h2>
+    <input type="text" id="cnpj" placeholder="CNPJ (somente números)" maxlength="14" />
+    <input type="text" id="cpfSocio" placeholder="CPF do Sócio (somente números)" maxlength="11" />
+    <button onclick="validar()">Acessar</button>
+    <p id="mensagem"></p>
+  </div>
+
+<script>
+  // 🔹 Coloque aqui o link da sua planilha publicada em CSV
+  const PLANILHA_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRMT5rwrppS2SPsT1Crricq3WWjwO171nyIrJIaDkQHLPceBxkGOkaMVsLI24qkQ5tFF49pG2QDDOWz/pub?output=csv";
+
+  async function validar() {
+    const cnpj = document.getElementById("cnpj").value.trim().replace(/\D/g,"");
+    const cpf = document.getElementById("cpfSocio").value.trim().replace(/\D/g,"");
+    const msg = document.getElementById("mensagem");
+
+    msg.style.color = "black";
+    msg.textContent = "Validando...";
+
+    try {
+      const resp = await fetch(PLANILHA_CSV_URL);
+      const texto = await resp.text();
+      const linhas = texto.split("\n").slice(1); // remove cabeçalho
+
+      let encontrado = false;
+
+      for (let linha of linhas) {
+        const [c, p, email, link] = linha.split(",");
+        // 🔹 Converte para número para ignorar zeros à esquerda
+        if (Number(c.replace(/\D/g,"")) === Number(cnpj) && Number(p.replace(/\D/g,"")) === Number(cpf)) {
+          encontrado = true;
+          msg.style.color = "green";
+          msg.textContent = "Acesso liberado! Abrindo pasta...";
+          window.open(link.trim(), "_blank"); // abre link em nova aba
+          break;
+        }
+      }
+
+      if (!encontrado) {
+        msg.style.color = "red";
+        msg.textContent = "Acesso negado.";
+      }
+    } catch (err) {
+      msg.style.color = "red";
+      msg.textContent = "Erro ao acessar planilha.";
+    }
+  }
+</script>
+</body>
+</html>
